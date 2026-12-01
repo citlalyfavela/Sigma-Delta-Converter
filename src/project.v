@@ -3,25 +3,211 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-`default_nettype none
+module mashMOD(x_in,np,y_out, E_out, reset, clk,a,b,c);
 
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
-);
+input [7:0] x_in;
+input reset, clk;
+input [1:0] np;
+output a,b,c;
+output [7:0] E_out;
+output [2:0] y_out;
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+wire [7:0] x11, x12, x13;
+wire n3, n4, n5, n6;
+wire [1:0] n7, n8;
+wire [2:0] ys;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+accu8a acu1 (x_in, x11, n3, reset, clk); 
+accu8 acu2 (x11, x12, n4, reset, clk);
+accu8 acu3(x12, x13, n5, reset, clk);
+reg1b  reg1b1 (n6, n5, reset, clk);
+reg3b  reg3b1 (n8, n7, reset, clk);
+add3 add3a (n7, n6, n5, n4);
+add4 add4a (ys, n8, n7, n3);
+add5 add5f (y_out,ys,np);
+assign {E_out} = x13;
+assign a=n3;
+assign b=n4;
+assign c=n5;
+endmodule
+
+module accu8a (x_in,s_out,carry_out,res, ck);
+input [7:0] x_in;
+input res, ck;
+output [7:0] s_out;
+output carry_out;
+wire [7:0] n1;
+wire [7:0] n2,x0;
+wire n3,n0;
+wire [2:0] n4;
+MUX3r    Mux1(n0,n4);
+fulladd8r add0(x0,x_in,n4);
+fulladd9 add1 (n1, n3, x0, n2);
+reg8b  reg1 (n2, n1, res, ck);
+reg1b  reg2 (n0,n3,res,ck);
+assign {s_out} = n1;
+assign {carry_out} =n3;
+endmodule
+
+module MUX3r(sel, y_out);
+input sel;
+output [2:0] y_out;
+reg [2:0] y_out;
+
+always @ (sel) begin
+case (sel)
+1'b1 : y_out <= 3'b000;
+1'b0 : y_out <= 3'b101;
+default : y_out <= 3'b101;
+endcase
+end
+endmodule
+
+
+module MUX3s(sel, y_out);
+input sel;
+output [2:0] y_out;
+reg [2:0] y_out;
+
+always @ (sel) begin
+case (sel)
+1'b0 : y_out <= 3'b000;
+1'b1 : y_out <= 3'b101;
+default : y_out <= 3'b000;
+endcase
+end
+endmodule
+
+module fulladd8r (sum, a, b);
+output [7:0] sum;
+input  [7:0] a;
+input [2:0] b;
+wire [7:0] inb;
+
+assign inb={5'b00000,b};
+assign sum=a+inb;
+endmodule
+
+
+module accu8 (x_in,s_out,carry_out,res, ck);
+input [7:0] x_in;
+input res, ck;
+output [7:0] s_out;
+output carry_out;
+wire [7:0] n1;
+wire [7:0] n2,x0;
+wire n3,n0;
+wire [2:0] n4;
+MUX3s    Mux1(n0,n4);
+fulladd8r add0(x0,x_in,n4);
+fulladd9 add1 (n1, n3, x0, n2);
+reg8b  reg1 (n2, n1, res, ck);
+reg1b  reg2 (n0,n3,res,ck);
+assign {s_out} = n1;
+assign {carry_out} =n3;
+endmodule
+
+
+
+module fulladd9 (sum, c_out, a, b);
+output [7:0] sum;
+output c_out;
+input [7:0] a, b;
+//Specify the function of a full adder
+assign {c_out, sum} = a + b;
+endmodule
+
+
+module reg8b (q, d, reset, clk);
+input [7:0] d;
+input reset, clk;
+output [7:0] q;
+reg [7:0] q;
+always @( posedge clk or posedge reset)
+begin
+if (reset==1'b1)
+begin
+        q <= 8'b00000000;
+        end
+        else
+                q <= d;
+                end
+                endmodule
+
+module reg1b (q, d, r, ck1);
+input d;
+input r, ck1;
+output q;
+reg  q;
+always @( posedge ck1 or posedge r)
+begin
+if (r==1'b1)
+begin
+        q<=1'b0; //1 es el numero de bits, b el tipo, 0 es el valor
+end
+else
+        q <= d;
+end
+endmodule
+
+
+module reg3b (q3, d3, reset3, clk3);
+input [1:0] d3;
+input reset3, clk3;
+output [1:0] q3;
+reg [1:0] q3;
+always @( posedge clk3 or posedge reset3)
+begin
+if (reset3==1'b1)
+begin
+   q3 <= 2'b00;
+end
+else
+        q3 <= d3;
+end
+endmodule
+
+
+module add3 (s1, ina, c0, c1);
+output [1:0] s1;
+input ina, c0, c1;
+wire [1:0] temporal;
+wire [1:0] in3a, in3b, in3c;
+//Specify the function of adder
+assign in3a={1'b0,ina};
+assign in3b={1'b0,c0};
+assign in3c={1'b0,c1};
+
+assign temporal=(in3b-in3a)+in3c;
+assign s1 = temporal;
+endmodule
+
+
+module add4 (s2, inb, c3, c4);
+output [2:0] s2;
+input [1:0] inb, c3;
+input  c4;
+wire [2:0] temporal2;
+wire [2:0] in4a, in4b, in4c;
+//Specify the function of adder
+assign in4a={1'b0,inb};
+assign in4b={1'b0,c3};
+assign in4c={2'b00,c4};
+
+assign temporal2=(in4b-in4a)+in4c;
+assign s2 = temporal2;
+endmodule
+
+module add5 (s3,inc, c5);
+input [2:0] inc;
+input [1:0] c5;
+output [3:0] s3;
+wire [3:0] temporal3;
+wire [3:0] in5a, in5b;
+assign in5a={1'b0,inc};
+assign in5b={2'b00,c5};
+
+assign temporal3=in5a+in5b;
+assign s3=temporal3;
 
 endmodule
