@@ -2,7 +2,6 @@
  * Copyright (c) 2024 Your Name
  * SPDX-License-Identifier: Apache-2.0
  */
-
 module mashMOD(x_in,np,y_out, E_out, reset, clk,a,b,c);
 
 input [7:0] x_in;
